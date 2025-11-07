@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Code Review Agent - AWS Bedrock AgentCore powered code review
+
+Parameters:
+  GitHubToken:
+    Type: String
+    Description: GitHub Personal Access Token
+    NoEcho: true
+
+  GitHubWebhookSecret:
+    Type: String
+    Description: GitHub Webhook Secret (optional but recommended)
+    NoEcho: true
+    Default: ""
+
+  JiraUrl:
+    Type: String
+    Description: Jira URL (e.g., https://your-domain.atlassian.net/)
+    Default: ""
+
+  JiraEmail:
+    Type: String
+    Description: Jira account email
+    Default: ""
+
+  JiraApiToken:
+    Type: String
+    Description: Jira API token
+    NoEcho: true
+    Default: ""
+
+Globals:
+  Function:
+    Timeout: 300
+    MemorySize: 1024
+    Runtime: python3.12
+    Environment:
+      Variables:
+        AWS_REGION: !Ref AWS::Region
+
+Resources:
+  # Lambda Function
+  CodeReviewFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: code-review-agent
+      CodeUri: ../
+      Handler: lambda.handler.lambda_handler
+      Description: Handles GitHub webhooks and triggers code reviews
+      Environment:
+        Variables:
+          GITHUB_TOKEN: !Ref GitHubToken
+          GITHUB_WEBHOOK_SECRET: !Ref GitHubWebhookSecret
+          JIRA_URL: !Ref JiraUrl
+          JIRA_EMAIL: !Ref JiraEmail
+          JIRA_API_TOKEN: !Ref JiraApiToken
+      Policies:
+        - Statement:
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource:
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/us.anthropic.claude-sonnet-4-5-v2:0'
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-5-v2:0'
+        - Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*'
+      Events:
+        WebhookApi:
+          Type: Api
+          Properties:
+            Path: /webhook
+            Method: POST
+            RestApiId: !Ref CodeReviewApi
+
+  # API Gateway
+  CodeReviewApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: code-review-webhook-api
+      StageName: prod
+      Cors:
+        AllowMethods: "'POST'"
+        AllowHeaders: "'*'"
+        AllowOrigin: "'*'"
+
+  # CloudWatch Log Group
+  CodeReviewLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${CodeReviewFunction}'
+      RetentionInDays: 30
+
+Outputs:
+  WebhookUrl:
+    Description: GitHub Webhook URL
+    Value: !Sub 'https://${CodeReviewApi}.execute-api.${AWS::Region}.amazonaws.com/prod/webhook'
+    Export:
+      Name: CodeReviewWebhookUrl
+
+  FunctionArn:
+    Description: Lambda Function ARN
+    Value: !GetAtt CodeReviewFunction.Arn
+    Export:
+      Name: CodeReviewFunctionArn
+
+  ApiId:
+    Description: API Gateway ID
+    Value: !Ref CodeReviewApi
+    Export:
+      Name: CodeReviewApiId
