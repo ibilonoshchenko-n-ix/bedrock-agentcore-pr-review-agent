@@ -14,7 +14,7 @@ class AWSConfig(BaseModel):
     access_key_id: str = Field(default_factory=lambda: os.getenv("AWS_ACCESS_KEY_ID", ""))
     secret_access_key: str = Field(default_factory=lambda: os.getenv("AWS_SECRET_ACCESS_KEY", ""))
     region: str = Field(default_factory=lambda: os.getenv("AWS_REGION", "us-east-1"))
-    bedrock_model_id: str = Field(default="us.anthropic.claude-sonnet-4-5-v2:0")
+    bedrock_model_id: str = Field(default="anthropic.claude-sonnet-4-5-20250929-v1:0")
 
 
 class GitHubConfig(BaseModel):

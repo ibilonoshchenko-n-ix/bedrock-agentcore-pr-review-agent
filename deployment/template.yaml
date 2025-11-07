@@ -35,9 +35,6 @@ Globals:
     Timeout: 300
     MemorySize: 1024
     Runtime: python3.12
-    Environment:
-      Variables:
-        AWS_REGION: !Ref AWS::Region
 
 Resources:
   # Lambda Function
@@ -62,8 +59,8 @@ Resources:
               - bedrock:InvokeModel
               - bedrock:InvokeModelWithResponseStream
             Resource:
-              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/us.anthropic.claude-sonnet-4-5-v2:0'
-              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-5-v2:0'
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-sonnet-4-5-20250929-v1:0'
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/*'
         - Statement:
           - Effect: Allow
             Action:
